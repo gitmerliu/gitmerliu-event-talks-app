@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technical Talks Event Schedule</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .search-container {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .search-container input[type="text"] {
+            width: 70%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        .search-container button {
+            padding: 10px 15px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .search-container button:hover {
+            background-color: #0056b3;
+        }
+        .schedule {
+            margin-top: 20px;
+        }
+        .talk-item, .break-item {
+            background-color: #f9f9f9;
+            border: 1px solid #eee;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            display: flex;
+            align-items: flex-start;
+        }
+        .talk-item.hidden, .break-item.hidden {
+            display: none;
+        }
+        .talk-item .time, .break-item .time {
+            font-weight: bold;
+            flex-shrink: 0;
+            width: 100px;
+        }
+        .talk-item .details, .break-item .details {
+            flex-grow: 1;
+        }
+        .talk-item h2, .break-item h2 {
+            margin-top: 0;
+            margin-bottom: 5px;
+            color: #007bff;
+        }
+        .break-item h2 {
+            color: #28a745;
+        }
+        .talk-item p {
+            margin: 0 0 5px 0;
+        }
+        .talk-item .speakers, .break-item .speakers {
+            font-style: italic;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        .talk-item .category {
+            font-size: 0.9em;
+            color: #777;
+        }
+        .talk-item .category span {
+            background-color: #e9ecef;
+            padding: 3px 8px;
+            border-radius: 3px;
+            margin-right: 5px;
+            display: inline-block;
+            margin-top: 5px;
+        }
+        .talk-description {
+            margin-top: 10px;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+            font-size: 0.9em;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Technical Talks Event Schedule</h1>
+
+        <div class="search-container">
+            <input type="text" id="categorySearch" placeholder="Search by category (e.g., Frontend, Node.js)">
+            <button onclick="filterSchedule()">Search</button>
+        </div>
+
+        <div id="schedule" class="schedule">
+            <!-- Schedule items will be dynamically inserted here -->
+        </div>
+    </div>
+
+    <script>
+        const TALKS_DATA = [
+            {
+                type: 'talk',
+                title: 'Introduction to Modern Web Development',
+                speakers: ['Alice Johnson'],
+                category: ['Web Development', 'Frontend'],
+                description: 'A deep dive into the latest trends and technologies in modern web development, focusing on performance and user experience.',
+                duration: 60
+            },
+            {
+                type: 'talk',
+                title: 'Scalable Backend Architectures with Node.js',
+                speakers: ['Bob Williams', 'Charlie Brown'],
+                category: ['Backend', 'Node.js', 'Architecture'],
+                description: 'Learn how to design and implement highly scalable backend systems using Node.js, covering microservices, APIs, and database interactions.',
+                duration: 60
+            },
+            {
+                type: 'break',
+                title: 'Lunch Break',
+                duration: 60
+            },
+            {
+                type: 'talk',
+                title: 'Advanced CSS Techniques for Responsive Design',
+                speakers: ['Diana Miller'],
+                category: ['Frontend', 'CSS', 'Design'],
+                description: 'Explore advanced CSS features like Grid, Flexbox, and custom properties to build truly responsive and beautiful user interfaces.',
+                duration: 60
+            },
+            {
+                type: 'talk',
+                title: 'Understanding and Using WebAssembly',
+                speakers: ['Eve Davis'],
+                category: ['Web Development', 'Performance'],
+                description: 'An introduction to WebAssembly and its potential to bring high-performance applications to the web browser.',
+                duration: 60
+            },
+            {
+                type: 'talk',
+                title: 'State Management in Modern Frontend Frameworks',
+                speakers: ['Frank White'],
+                category: ['Frontend', 'JavaScript', 'Frameworks'],
+                description: 'A comparison of different state management patterns and libraries across popular frontend frameworks like React, Angular, and Vue.',
+                duration: 60
+            },
+            {
+                type: 'talk',
+                title: 'Securing Your Web Applications',
+                speakers: ['Grace Taylor', 'Harry Wilson'],
+                category: ['Security', 'Backend'],
+                description: 'Best practices for securing web applications, covering topics like authentication, authorization, data encryption, and common vulnerabilities.',
+                duration: 60
+            }
+        ];
+
+        // Function to format time from minutes past midnight to HH:MM AM/PM
+        function formatTime(minutes) {
+            const hours = Math.floor(minutes / 60);
+            const mins = minutes % 60;
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            const formattedHours = hours % 12 || 12;
+            const formattedMins = mins < 10 ? '0' + mins : mins;
+            return `${formattedHours}:${formattedMins} ${ampm}`;
+        }
+
+        function generateSchedule() {
+            const scheduleContainer = document.getElementById('schedule');
+            scheduleContainer.innerHTML = ''; // Clear existing schedule
+            let currentTime = 10 * 60; // Start at 10:00 AM (in minutes from midnight)
+
+            TALKS_DATA.forEach((item, index) => {
+                const itemElement = document.createElement('div');
+                let timeDisplay = '';
+                let endTime = currentTime + item.duration;
+
+                if (item.type === 'talk') {
+                    itemElement.classList.add('talk-item');
+                    timeDisplay = `${formatTime(currentTime)} - ${formatTime(endTime)}`;
+                    itemElement.innerHTML = `
+                        <div class="time">${timeDisplay}</div>
+                        <div class="details">
+                            <h2>${item.title}</h2>
+                            <p class="speakers">Speakers: ${item.speakers.join(', ')}</p>
+                            <p class="category">${item.category.map(cat => `<span>${cat}</span>`).join('')}</p>
+                            <div class="talk-description">${item.description}</div>
+                        </div>
+                    `;
+                } else if (item.type === 'break') {
+                    itemElement.classList.add('break-item');
+                    timeDisplay = `${formatTime(currentTime)} - ${formatTime(endTime)}`;
+                    itemElement.innerHTML = `
+                        <div class="time">${timeDisplay}</div>
+                        <div class="details">
+                            <h2>${item.title}</h2>
+                        </div>
+                    `;
+                }
+                scheduleContainer.appendChild(itemElement);
+                currentTime = endTime;
+
+                // Add transition time if it's not the last item and not a break followed by a break
+                if (index < TALKS_DATA.length - 1 && item.type !== 'break' && TALKS_DATA[index + 1].type !== 'break') {
+                    currentTime += 10; // 10 minutes transition
+                }
+                 // Add transition time after a break
+                if (item.type === 'break' && index < TALKS_DATA.length - 1) {
+                    currentTime += 10; // 10 minutes transition after lunch
+                }
+            });
+        }
+
+        function filterSchedule() {
+            const searchTerm = document.getElementById('categorySearch').value.toLowerCase();
+            const talkItems = document.querySelectorAll('.talk-item');
+            const breakItems = document.querySelectorAll('.break-item');
+
+            talkItems.forEach(item => {
+                const categoryElement = item.querySelector('.category');
+                if (categoryElement) {
+                    const categories = categoryElement.innerText.toLowerCase();
+                    if (categories.includes(searchTerm) || searchTerm === '') {
+                        item.classList.remove('hidden');
+                    } else {
+                        item.classList.add('hidden');
+                    }
+                }
+            });
+
+            // Hide breaks if no talks are visible after them or before them. This is a simplification.
+            // A more complex logic would be needed for perfect break visibility with filters.
+            breakItems.forEach(item => {
+                if (searchTerm === '') {
+                    item.classList.remove('hidden'); // Show all breaks if no search term
+                } else {
+                    item.classList.add('hidden'); // Hide breaks if searching, to simplify
+                }
+            });
+        }
+
+        // Initial generation of the schedule
+        document.addEventListener('DOMContentLoaded', generateSchedule);
+    </script>
+</body>
+</html>
